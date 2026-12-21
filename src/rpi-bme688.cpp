@@ -1084,8 +1084,8 @@ CBme688Drv::openSensors(void)
     memset(&sensor.reading, 0, sizeof(sensor.reading));
     sensor.gas.assign(m_profile.size(), 0);
     sensor.gasValid.assign(m_profile.size(), false);
-    sensor.readyAt       = now;
-    sensor.psensor       = NULL;
+    sensor.readyAt = now;
+    sensor.psensor = NULL;
   };
 
   // The configured sensors
@@ -1221,7 +1221,10 @@ CBme688Drv::openSensors(void)
     const measurement_t *m = sensor.meas;
     auto skipped           = [&](bool bNeeded, const char *what, const char *setting) {
       if (bNeeded) {
-        spdlog::warn("[vscpl2drv-rpi-bme688] Sensor '{}': {} is not sent, since '{}' is 0.", sensor.name, what, setting);
+        spdlog::warn("[vscpl2drv-rpi-bme688] Sensor '{}': {} is not sent, since '{}' is 0.",
+                     sensor.name,
+                     what,
+                     setting);
       }
     };
     skipped(m[MEAS_TEMPERATURE].bEnable && !s.osTemperature, "the temperature", "oversampling-temperature");
@@ -1317,7 +1320,7 @@ CBme688Drv::readSensor(sensor_t &sensor)
     sensor.bDue       = false;
     sensor.bMeasuring = false;
     sensor.tries      = 0;
-    sensor.step       = 0; // The next reading starts with the first heater step
+    sensor.step       = 0;              // The next reading starts with the first heater step
     sensor.psensor->setUninitialized(); // Set up again at the next reading
     if (!sensor.bLostReported) {
       spdlog::error("[vscpl2drv-rpi-bme688] Sensor '{}' ({}{}) does not answer{}.",
@@ -1562,16 +1565,55 @@ putBigEndian(uint8_t *p, const void *pvalue, size_t size)
   }
 }
 
+// The normalized integer coding of a value: the data coding byte, the
+// exponent byte (bit 7 set: the decimal point is moved left by bits 0-4)
+// and a signed integer, MSB first, of at most maxBytes bytes. The value is
+// given with up to seven significant digits (a float's), fewer if the
+// integer does not fit. vscp_convertFloatToNormalizedEventData() is not
+// used: it handles only positive values.
+static bool
+makeNormalized(uint8_t *p, uint16_t &size, double value, uint8_t unit, uint8_t index, int maxBytes)
+{
+  if (!std::isfinite(value)) {
+    return false;
+  }
+  int decimals = (0 == value) ? 0 : 6 - static_cast<int>(floor(log10(fabs(value))));
+  decimals     = (decimals < 0) ? 0 : ((decimals > 31) ? 31 : decimals); // Bits 0-4 of the exponent
+  for (; decimals >= 0; decimals--) {
+    double scaled = round(value * pow(10.0, decimals));
+    if (fabs(scaled) > 1e15) {
+      continue;
+    }
+    int64_t n = static_cast<int64_t>(scaled);
+    int d     = decimals;
+    while ((d > 0) && (0 == n % 10)) {
+      n /= 10;
+      d--;
+    }
+    int bytes = 1;
+    while ((bytes < 8) && ((n < -(INT64_C(1) << (8 * bytes - 1))) || (n > (INT64_C(1) << (8 * bytes - 1)) - 1))) {
+      bytes++;
+    }
+    if (bytes > maxBytes) {
+      continue;
+    }
+    p[0] = VSCP_DATACODING_NORMALIZED | ((unit & 3) << 3) | (index & 7);
+    p[1] = d ? static_cast<uint8_t>(0x80 | d) : 0;
+    for (int i = 0; i < bytes; i++) {
+      p[2 + i] = static_cast<uint8_t>(static_cast<uint64_t>(n) >> (8 * (bytes - 1 - i)));
+    }
+    size = static_cast<uint16_t>(2 + bytes);
+    return true;
+  }
+  return false;
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // makeMeasurementEvent
 //
 
 bool
-CBme688Drv::makeMeasurementEvent(vscpEventEx &ex,
-                                 const sensor_t &sensor,
-                                 measurementId id,
-                                 double value,
-                                 size_t step)
+CBme688Drv::makeMeasurementEvent(vscpEventEx &ex, const sensor_t &sensor, measurementId id, double value, size_t step)
 {
   uint16_t type = g_measurements[id].type;
 
@@ -1613,8 +1655,9 @@ CBme688Drv::makeMeasurementEvent(vscpEventEx &ex,
         return vscp_makeStringMeasurementEventEx(&ex, value, unit, idx);
       }
       if (measurementCoding::NORMALIZED == m_coding) {
+        // Data coding, exponent and up to six bytes
         uint16_t size = 0;
-        if (!vscp_convertFloatToNormalizedEventData(ex.data, &size, value, unit, idx)) {
+        if (!makeNormalized(ex.data, size, value, unit, idx, 6)) {
           return false;
         }
         ex.sizeData = size;
@@ -1637,16 +1680,15 @@ CBme688Drv::makeMeasurementEvent(vscpEventEx &ex,
     }
 
     case VSCP_CLASS1_MEASUREZONE: {
-      // Index, zone, subzone, then a normalized integer
-      uint8_t buf[VSCP_LEVEL2_MAXDATA];
+      // Index, zone, subzone, then a normalized integer (data coding,
+      // exponent and up to three bytes)
       uint16_t size = 0;
-      if (!vscp_convertFloatToNormalizedEventData(buf, &size, value, unit, 0) || (size > 5)) {
+      if (!makeNormalized(ex.data + 3, size, value, unit, 0, 3)) {
         return false;
       }
-      ex.data[0] = index;
-      ex.data[1] = sensor.zone;
-      ex.data[2] = sensor.subzone;
-      memcpy(ex.data + 3, buf, size);
+      ex.data[0]  = index;
+      ex.data[1]  = sensor.zone;
+      ex.data[2]  = sensor.subzone;
       ex.sizeData = 3 + size;
       return true;
     }
