@@ -1,0 +1,80 @@
+{
+    "debug": false,
+    "write": false,
+    "rx-filter": "0,0,0,-,0,0,0,-",
+    "max-queue-size": 32000,
+    "interval": 60,
+    "vscp-class": 10,
+    "coding": "float",
+    "temperature-unit": "C",
+    "index": 0,
+    "zone": 0,
+    "subzone": 0,
+    "temperature-correction": 0.0,
+    "height": 0.0,
+    "sea-level-pressure": 101325.0,
+    "oversampling-temperature": 8,
+    "oversampling-humidity": 2,
+    "oversampling-pressure": 4,
+    "filter": 3,
+    "gas": true,
+    "heater-profile": [
+        {
+            "temperature": 320,
+            "duration": 150
+        }
+    ],
+    "spi-speed": 1000000,
+    "autodetect": true,
+    "autodetect-devices": [],
+    "report-errors": true,
+    "measurements": {
+        "temperature": {
+            "enable": true,
+            "index": 0,
+            "guid-id": -1
+        },
+        "humidity": {
+            "enable": true,
+            "index": 1,
+            "guid-id": -1
+        },
+        "pressure": {
+            "enable": true,
+            "index": 2,
+            "guid-id": -1
+        },
+        "sea-level-pressure": {
+            "enable": true,
+            "index": 3,
+            "guid-id": -1
+        },
+        "altitude": {
+            "enable": true,
+            "index": 4,
+            "guid-id": -1
+        },
+        "dewpoint": {
+            "enable": true,
+            "index": 5,
+            "guid-id": -1
+        },
+        "gas": {
+            "enable": true,
+            "index": 6,
+            "guid-id": -1
+        }
+    },
+    "sensors": [],
+    "logging": {
+        "console-enable-log": false,
+        "console-log-level": "info",
+        "console-pattern": "[vscpl2drv-rpi-bme688 %c] [%^%l%$] %v",
+        "file-enable-log": true,
+        "file-log-level": "info",
+        "file-pattern": "[vscpl2drv-rpi-bme688 %c] [%^%l%$] %v",
+        "file-path": "/var/log/vscp/vscpl2drv-rpi-bme688.log",
+        "file-max-size": 5242880,
+        "file-max-files": 7
+    }
+}
