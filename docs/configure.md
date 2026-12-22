@@ -168,7 +168,7 @@ Only the measurements given are changed; the others keep their settings. See [Ev
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `oversampling-temperature` | 8 | Oversampling of the temperature: 1, 2, 4, 8 or 16, or 0 to not measure it. More gives less noise and a longer measurement. |
+| `oversampling-temperature` | 8 | Oversampling of the temperature: 1, 2, 4, 8 or 16, or 0 to not send it (it is still measured x1, since the chip compensates the pressure and humidity with it). More gives less noise and a longer measurement. |
 | `oversampling-humidity` | 2 | Oversampling of the humidity. |
 | `oversampling-pressure` | 4 | Oversampling of the pressure. |
 | `filter` | 3 | IIR filter coefficient of temperature and pressure: 0 (off), 1, 3, 7, 15, 31, 63 or 127. It smooths sudden changes, such as a door slamming. |

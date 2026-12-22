@@ -150,7 +150,7 @@ The device **simulate:**_°C_,_%RH_,_Pa_[,_ohm_[/_ohm_...][,**bme680**]] gives a
 :   1-10 steps, each { "temperature" : 200-400 °C, "duration" : 1-4032 ms }. Default one step of 320 °C for 150 ms (or **heater-temperature** and **heater-duration**, if given).
 
 **oversampling-temperature**, **oversampling-humidity**, **oversampling-pressure**
-:   0 (not measured), 1, 2, 4, 8 or 16. Defaults 8, 2 and 4.
+:   0 (not measured; the temperature is then measured x1, since the pressure and humidity are compensated with it, but not sent), 1, 2, 4, 8 or 16. Defaults 8, 2 and 4.
 
 **filter**
 :   IIR filter coefficient: 0, 1, 3, 7, 15, 31, 63 or 127. Default 3.

@@ -468,6 +468,14 @@ main(int argc, char *argv[])
     check(7 == v.size(), "A heater profile of 11 steps is refused: one step is used");
   }
 
+  // The pressure and humidity are compensated with the temperature: it is
+  // measured even when it is not sent
+  v = firstReading(sim + ", \"oversampling-temperature\" : 0");
+  check(!find(v, VSCP_TYPE_MEASUREMENT_TEMPERATURE, -1) && !find(v, VSCP_TYPE_MEASUREMENT_DEWPOINT, -1) &&
+          isFloat(find(v, VSCP_TYPE_MEASUREMENT_PRESSURE, 2), 0, 101325, 0.0001) &&
+          isFloat(find(v, VSCP_TYPE_MEASUREMENT_HUMIDITY, 1), 0, 45, 0.002),
+        "Oversampling temperature 0: no temperature or dew point, the pressure and humidity are right");
+
   // ---- Interval ----
 
   {

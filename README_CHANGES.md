@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Fixed: with `oversampling-temperature` 0 the pressure and humidity were wrong (about 2000 Pa and 1.5 %RH at 21.5 °C), since the chip compensates them with the temperature, which was then not measured. The temperature is now always measured (x1 when it is not wanted) and only its event, and the dew point's, is left out.
 - Fixed: negative values (a temperature below 0 °C) with CLASS1.MEASUREMENT normalized coding and CLASS1.MEASUREZONE. The VSCP library's vscp_convertFloatToNormalizedEventData() handles positive values only (the event was not sent on x86, and gave 0 on ARM): the driver now codes them itself.
 - First version of the driver, made from vscpl2drv-rpi-bme680: reads BME688 environmental sensors on Linux I²C buses and SPI devices (Raspberry Pi 32-bit and 64-bit and other Linux computers) through the kernel's i2c-dev and spidev interfaces, and sends temperature, humidity, pressure, sea level pressure, altitude, dew point and the gas resistance of each heater step as VSCP measurement events (CLASS1.MEASUREMENT float, string or normalized, CLASS1.MEASUREMENT32/64, CLASS1.MEASUREZONE, CLASS2.MEASUREMENT_FLOAT or CLASS2.MEASUREMENT_STR).
 - Heater profiles of 1-10 steps (`heater-profile`): one forced mode measurement for each step, and one gas resistance event for each, at the gas's index + the step. A BME680 is refused (with a pointer to vscpl2drv-rpi-bme680).
