@@ -476,6 +476,21 @@ main(int argc, char *argv[])
           isFloat(find(v, VSCP_TYPE_MEASUREMENT_HUMIDITY, 1), 0, 45, 0.002),
         "Oversampling temperature 0: no temperature or dew point, the pressure and humidity are right");
 
+  // ---- Logging ----
+
+  {
+    // A log file that cannot be opened must not stop the driver
+    std::string cfg = "{ \"interval\" : 1, \"autodetect\" : false, " + sim +
+                      ", \"logging\" : { \"console-enable-log\" : false, \"file-enable-log\" : true, "
+                      "\"file-path\" : \"/does-not-exist/vscpl2drv-test.log\" } }";
+    long h = pOpen(cfg.c_str(), (const char *) g_guid);
+    check(0 != h, "A log file that cannot be opened: VSCPOpen still works");
+    if (h) {
+      check(!reading(h).empty(), "A log file that cannot be opened: readings are sent");
+      pClose(h);
+    }
+  }
+
   // ---- Interval ----
 
   {
